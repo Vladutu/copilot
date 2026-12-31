@@ -1,12 +1,19 @@
 package com.vladutu.copilot.net
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -15,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class NtfySubscriberTest {
 
@@ -34,10 +42,10 @@ class NtfySubscriberTest {
         server.shutdown()
     }
 
-    private fun makeSubscriber(): NtfySubscriber = NtfySubscriber(
+    private fun makeSubscriber(topic: String = "test-topic"): NtfySubscriber = NtfySubscriber(
         client = OkHttpClient(),
         base = server.url("").toString().trimEnd('/'),
-        topic = "test-topic",
+        topic = topic,
         clock = { now },
         maxAgeSec = maxAge,
     )
@@ -124,6 +132,33 @@ class NtfySubscriberTest {
             ),
             urls,
         )
+    }
+
+    @Test
+    fun `switching topic subscribes to the new one while the old stream is still alive`() = runBlocking {
+        // A quiet but healthy stream: only keepalives, for much longer than the test waits.
+        val keepalive = """{"id":"x","time":$now,"event":"keepalive","topic":"t"}""" + "\n"
+        repeat(2) {
+            server.enqueue(
+                MockResponse().setBody(keepalive.repeat(100))
+                    .throttleBody(keepalive.length.toLong(), 100, TimeUnit.MILLISECONDS),
+            )
+        }
+        val topic = MutableStateFlow("old")
+        val opened = Channel<String>(Channel.UNLIMITED)
+        // Same shape as ListenerService.runLoop.
+        val listener = launch(Dispatchers.IO) {
+            topic.collectLatest { t ->
+                makeSubscriber(t).subscribe().collect { if (it is StreamEvent.Opened) opened.send(t) }
+            }
+        }
+        try {
+            assertEquals("old", withTimeout(2000) { opened.receive() })
+            topic.value = "new"
+            assertEquals("new", withTimeoutOrNull(2000) { opened.receive() })
+        } finally {
+            listener.cancel()
+        }
     }
 
     private fun envelope(payload: String): String =
