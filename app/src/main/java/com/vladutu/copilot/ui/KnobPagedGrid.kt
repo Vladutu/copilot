@@ -1,5 +1,6 @@
 package com.vladutu.copilot.ui
 
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -32,6 +36,11 @@ import com.vladutu.copilot.ui.theme.LayoutMode
 import com.vladutu.copilot.ui.theme.LocalLayoutMode
 import com.vladutu.copilot.ui.theme.LocalPageSizes
 import com.vladutu.copilot.ui.theme.PageSizeDefaults
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlin.math.abs
 
 /**
  * One caller-owned extra knob stop after the last tile of the last page — Home's Like
@@ -45,6 +54,17 @@ data class TrailingStop(
     val focusRequester: FocusRequester,
     val heartFilled: Boolean,
 )
+
+private const val FOCUS_ATTEMPTS = 5
+
+/**
+ * Stops the pager from scrolling itself when a tile gains focus. Tiles are only focused
+ * on the settled page, where they are already fully visible, yet the default spec can
+ * react to a sub-pixel offset by scrolling a whole page away from the focused tile.
+ */
+private val NoBringIntoView = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
+}
 
 /**
  * Shared paged tile rail driven by the BMW knob. Extracted from SavedListScreen so
@@ -131,12 +151,6 @@ fun <T> KnobPagedGrid(
     // song) → repair a now-stale position onto a valid stop.
     LaunchedEffect(nav) { pos = nav.clamp(pos) }
 
-    // Drive the pager from our page. Relaunching on a page change cancels any in-flight
-    // scroll, so a rapid burst of twists just animates to the latest target page once.
-    LaunchedEffect(pos.page) {
-        if (nav.pageCount > 0) pagerState.animateScrollToPage(pos.page)
-    }
-
     // A finger swipe moves the pager without going through the knob, so mirror the
     // settled page back into our state — otherwise the dots, range and focus stay on
     // the old page. ONLY for real drags though: a knob-driven settle can also disagree
@@ -155,6 +169,31 @@ fun <T> KnobPagedGrid(
         dragPending = false
     }
 
+    // Drive the pager from our page. Relaunching on a page change cancels any in-flight
+    // scroll, so a rapid burst of twists just animates to the latest target page once.
+    // Then keep watching: anything else that scrolls the pager can leave it resting off
+    // our page, and with pos.page unchanged nothing would bring it back — the selection
+    // would sit on an invisible page while the knob seems dead.
+    LaunchedEffect(pos.page, nav.pageCount) {
+        if (nav.pageCount == 0) return@LaunchedEffect
+        val page = pos.page.coerceIn(0, nav.pageCount - 1)
+        while (true) {
+            try {
+                pagerState.animateScrollToPage(page)
+            } catch (e: CancellationException) {
+                // Another scroll took the pager over: carry on watching, unless it is
+                // this effect itself that was cancelled.
+                currentCoroutineContext().ensureActive()
+            }
+            withFrameNanos { } // at most one attempt per frame
+            snapshotFlow {
+                !dragPending && !pagerState.isScrollInProgress &&
+                    (pagerState.currentPage != page ||
+                        abs(pagerState.currentPageOffsetFraction) > 0.001f)
+            }.first { strayed -> strayed }
+        }
+    }
+
     // Focus follows our stop, but only once the pager has actually settled on our page:
     // requesters are attached only to the settled page's tiles (see below), so requesting
     // while a scroll is still animating would target the old page and drag focus backward.
@@ -165,7 +204,15 @@ fun <T> KnobPagedGrid(
             val target =
                 if (nav.isTrailingStop(pos)) trailingStop?.focusRequester
                 else tileFocus.getOrNull(pos.stop)
-            target?.let { runCatching { it.requestFocus() } }
+            // The settled page's tiles can get their requesters a frame after this effect
+            // runs; a request before that is refused, so try again on the next frames.
+            // Bounded because in touch mode tiles refuse focus for good.
+            if (target != null) {
+                for (attempt in 1..FOCUS_ATTEMPTS) {
+                    if (target.requestFocus(FocusDirection.Enter)) break
+                    withFrameNanos { }
+                }
+            }
         }
     }
 
@@ -193,6 +240,7 @@ fun <T> KnobPagedGrid(
         HorizontalPager(
             state = pagerState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
+            bringIntoViewSpec = NoBringIntoView,
         ) { page ->
             val start = page * pageTiles
             val pageItems = items.subList(start, minOf(start + pageTiles, items.size))
