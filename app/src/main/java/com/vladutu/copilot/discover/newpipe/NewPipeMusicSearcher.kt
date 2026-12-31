@@ -27,7 +27,7 @@ class NewPipeMusicSearcher(private val okHttp: OkHttpClient) : MusicSearcher {
         search(keyword, YoutubeSearchQueryHandlerFactory.MUSIC_PLAYLISTS) { items ->
             items.filterIsInstance<PlaylistInfoItem>().mapNotNull { item ->
                 val id = queryParam(item.url, "list") ?: return@mapNotNull null
-                val name = item.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val name = item.name.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 FoundPlaylist(
                     playlistId = id,
                     title = name,
@@ -40,7 +40,7 @@ class NewPipeMusicSearcher(private val okHttp: OkHttpClient) : MusicSearcher {
         search(keyword, YoutubeSearchQueryHandlerFactory.MUSIC_SONGS) { items ->
             items.filterIsInstance<StreamInfoItem>().mapNotNull { item ->
                 val id = queryParam(item.url, "v") ?: return@mapNotNull null
-                val name = item.name?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val name = item.name.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 FoundSong(
                     videoId = id,
                     title = name,

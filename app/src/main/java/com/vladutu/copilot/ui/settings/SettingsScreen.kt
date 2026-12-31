@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -552,6 +553,12 @@ private fun SliderRow(
     fun step(delta: Float) =
         onValueChange((value + delta).coerceIn(valueRange.start, valueRange.endInclusive))
 
+    // The caller owns the value, so push it into the state on every recomposition;
+    // rememberSliderState would only read it once and miss the −/+ buttons.
+    val steps = (valueRange.endInclusive - valueRange.start).roundToInt() - 1
+    val sliderState = remember(steps, valueRange) { SliderState(value, steps, valueRange) }
+    sliderState.value = value
+
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -581,10 +588,8 @@ private fun SliderRow(
                 Text("−", style = MaterialTheme.typography.headlineSmall)
             }
             Slider(
-                value = value,
+                state = sliderState,
                 onValueChange = { onValueChange(it.roundToInt().toFloat()) },
-                valueRange = valueRange,
-                steps = (valueRange.endInclusive - valueRange.start).roundToInt() - 1,
                 modifier = Modifier.weight(1f),
             )
             OutlinedButton(

@@ -95,7 +95,7 @@ class MediaListenerService : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
-        runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
+        val _ = runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
         bind(emptyList())
     }
 

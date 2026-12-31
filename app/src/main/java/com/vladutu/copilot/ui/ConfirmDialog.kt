@@ -44,7 +44,7 @@ fun ConfirmDialog(
     dismissLabel: String = stringResource(R.string.confirm_delete_no),
 ) {
     val confirmFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { confirmFocus.requestFocus() } }
+    LaunchedEffect(Unit) { val _ = runCatching { confirmFocus.requestFocus() } }
 
     AlertDialog(
         modifier = Modifier.onPreviewKeyEvent { isSyntheticKnobDuplicate(it.nativeKeyEvent) },

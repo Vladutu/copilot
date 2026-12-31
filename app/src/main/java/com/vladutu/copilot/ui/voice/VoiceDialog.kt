@@ -203,7 +203,7 @@ fun <T> VoiceDialog(
     // Keyed on the phase's class, not the phase: partial-transcript updates keep the
     // Listening class and must not re-request focus on every spoken word.
     val primaryFocus = remember { FocusRequester() }
-    LaunchedEffect(phase::class) { runCatching { primaryFocus.requestFocus() } }
+    LaunchedEffect(phase::class) { val _ = runCatching { primaryFocus.requestFocus() } }
 
     var acted by remember { mutableStateOf(false) }
 

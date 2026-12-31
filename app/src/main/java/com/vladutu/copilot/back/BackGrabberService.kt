@@ -84,7 +84,7 @@ class BackGrabberService : AccessibilityService() {
         // Belt-and-suspenders: also set the filter-key-events flag programmatically. Some
         // Android variants on aftermarket head units honor the runtime value but ignore the
         // XML one, or vice-versa.
-        runCatching {
+        val _ = runCatching {
             serviceInfo = serviceInfo.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS or
                     AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS

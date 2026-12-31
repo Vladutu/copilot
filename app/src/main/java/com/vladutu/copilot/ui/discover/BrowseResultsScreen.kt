@@ -130,7 +130,7 @@ fun BrowseResultsScreen(
 @Composable
 private fun RetryBox(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     val retryFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { retryFocus.requestFocus() } }
+    LaunchedEffect(Unit) { val _ = runCatching { retryFocus.requestFocus() } }
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

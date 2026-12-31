@@ -59,7 +59,7 @@ class CopilotApp : Application() {
     private fun installCrashHandler() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            runCatching { writeCrashToDownloads(thread, throwable) }
+            val _ = runCatching { writeCrashToDownloads(thread, throwable) }
             previous?.uncaughtException(thread, throwable)
         }
     }
