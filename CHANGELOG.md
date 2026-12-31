@@ -5,6 +5,37 @@ released version tag and is built from the commits between that tag and the
 previous one. This project loosely follows [Keep a Changelog](https://keepachangelog.com)
 and [Semantic Versioning](https://semver.org).
 
+## [0.31.7] - 2026-12-31
+
+### Fixed
+- Listen on the new topic right after it is regenerated
+- Keep the knob selection on screen when twisting fast across pages
+
+### Build
+- Bump com.github.TeamNewPipe:NewPipeExtractor from v0.26.4 to v0.27.3
+- Bump androidx.lifecycle from 2.11.0 to 2.11.1
+- Bump androidx.activity:activity-compose from 1.13.0 to 1.13.1
+- Bump com.google.zxing:core from 3.5.4 to 3.6.0 (#67)
+- Bump androidx.core:core-ktx from 1.19.1 to 1.20.0 (#66)
+- Bump org.json:json from 20260814 to 20261213
+- Bump androidx.compose:compose-bom from 2026.09.00 to 2026.12.00
+- Bump gradle-wrapper from 9.9.3 to 9.9.4 (#64)
+- Bump kotlin from 2.4.21 to 2.5.0 (#62)
+- Bump gradle-wrapper from 9.9.2 to 9.9.3 (#61)
+- Bump gradle-wrapper from 9.9.1 to 9.9.2 (#60)
+- Bump com.android.application from 9.5.1 to 9.5.3 (#58)
+- Bump org.robolectric:robolectric from 4.18 to 4.18.1 (#57)
+- Bump org.jetbrains.kotlinx:kotlinx-serialization-json (#56)
+- Bump gradle-wrapper from 9.9.0 to 9.9.1 (#55)
+- Bump org.robolectric:robolectric from 4.17 to 4.18 (#54)
+- Bump com.android.application from 9.5.0 to 9.5.1 (#52)
+- Bump gradle-wrapper from 9.8.2 to 9.9.0 (#53)
+- Bump androidx.datastore:datastore-preferences (#51)
+- Bump com.android.application from 9.4.1 to 9.5.0 (#50)
+- Bump gradle-wrapper from 9.8.1 to 9.8.2 (#49)
+- Bump okhttp from 5.5.0 to 5.5.1 (#47)
+- Bump org.jetbrains.kotlinx:kotlinx-serialization-json (#48)
+
 ## [0.31.6] - 2026-10-26
 
 ### Added
@@ -506,6 +537,7 @@ Initial released version. Highlights of the work leading up to it:
 ### Build
 - Release automation — wrapper, signing, `release.sh`, docs.
 
+[0.31.7]: https://github.com/Vladutu/copilot/compare/v0.31.6...v0.31.7
 [0.31.6]: https://github.com/Vladutu/copilot/compare/v0.31.5...v0.31.6
 [0.31.5]: https://github.com/Vladutu/copilot/compare/v0.31.4...v0.31.5
 [0.31.3]: https://github.com/Vladutu/copilot/compare/v0.31.2...v0.31.3
